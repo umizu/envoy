@@ -29,16 +29,24 @@ static_resources:
                 route:
                   host_rewrite: www.google.com
                   cluster: service_google
-                  cors:
-                    allow_origin:
-                    - "test-origin-1"
+                  rate_limits:
+                  - actions:
+                    - dynamic_metadata:
+                        descriptor_key: "key"
+                        metadata_key:
+                          key: "envoy.xxx"
+                          path:
+                          - key: "prop"
+                          - key: "foo"
           http_filters:
           - name: envoy.filters.http.router
+            typed_config:
+              "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
   clusters:
   - name: service_google
     connect_timeout: 0.25s
     type: LOGICAL_DNS
-    # Comment out the following line to test on v6 networks
+    # Comment out the following line to test on v6 network
     dns_lookup_family: V4_ONLY
     lb_policy: ROUND_ROBIN
     load_assignment:
@@ -55,16 +63,8 @@ static_resources:
       typed_config:
         "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
         sni: www.google.com
-tracing:
-  http:
-    name: envoy.tracers.zipkin
-    config:
-      collector_cluster: service_google
-      collector_endpoint: /api/v1/spans
-      collector_endpoint_version: HTTP_JSON_V1
 layered_runtime:
   layers:
   - name: static_layer
     static_layer:
-      envoy.deprecated_features:envoy.config.trace.v2.ZipkinConfig.HTTP_JSON_V1: true
-      envoy.deprecated_features:envoy.api.v2.route.CorsPolicy.allow_origin: true
+      envoy.deprecated_features:envoy.config.route.v3.RateLimit.Action.dynamic_metadata: true
